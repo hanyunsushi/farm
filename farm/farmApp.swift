@@ -10,22 +10,36 @@ import SwiftData
 
 @main
 struct farmApp: App {
+    @State private var importPayload: AbilitySharePayload?
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            UserSettings.self,
+            Ability.self,
+            AbilityTag.self,
+            AbilityComponent.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
+        let cloud = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer(for: schema, configurations: [cloud])
         } catch {
-            fatalError("Could not create ModelContainer: \(error)")
+            let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+            do {
+                return try ModelContainer(for: schema, configurations: [local])
+            } catch {
+                fatalError("Could not create ModelContainer: \(error)")
+            }
         }
     }()
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(importPayload: $importPayload)
+                .onOpenURL { url in
+                    if let payload = try? AbilitySharePayload.parse(url: url) {
+                        importPayload = payload
+                    }
+                }
         }
         .modelContainer(sharedModelContainer)
     }
