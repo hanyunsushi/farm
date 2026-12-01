@@ -1,0 +1,22 @@
+name: Cloud tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build the iOS simulator app
+        run: xcodebuild -project farm.xcodeproj -target farm -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
